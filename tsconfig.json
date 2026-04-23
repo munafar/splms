@@ -21,6 +21,6 @@
             "@interfaces/*": ["./src/interfaces/*"]
         }
     },
-    "include": ["src/**/*"],
-    "exclude": ["node_modules", "dist", "tests"]
+    "include": ["src/**/*", "prisma"],
+    "exclude": ["node_modules", "dist", "tests", "src/generated"]
 }

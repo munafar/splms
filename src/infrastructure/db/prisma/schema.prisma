@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum LockerSize {
+  SMALL
+  MEDIUM
+  LARGE
+}
+
+enum LockerStatus {
+  AVAILABLE
+  OCCUPIED
+}
+
+enum PackageSize {
+  SMALL
+  MEDIUM
+  LARGE
+}
+
+enum PackageStatus {
+  STORED
+  RETRIEVED
+}
+
+enum PickupStatus {
+  ACTIVE
+  USED
+}
+
+model Locker {
+  id        String       @id @default(uuid())
+  name      String       @unique
+  size      LockerSize
+  status    LockerStatus @default(AVAILABLE)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  packages  Package[]
+  pickups   PickupCode[]
+
+  @@map("lockers")
+}
+
+model Package {
+  id          String        @id @default(uuid())
+  trackingId  String        @unique @map("tracking_id")
+  size        PackageSize
+  recipientId String        @map("recipient_id")
+  status      PackageStatus @default(STORED)
+  lockerId    String?       @map("locker_id")
+  storedAt    DateTime?     @map("stored_at")
+  retrievedAt DateTime?     @map("retrieved_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  locker      Locker?       @relation(fields: [lockerId], references: [id])
+  pickups     PickupCode[]
+
+  @@map("packages")
+}
+
+model PickupCode {
+  id        String       @id @default(uuid())
+  code      String       @unique
+  status    PickupStatus @default(ACTIVE)
+  packageId String       @map("package_id")
+  lockerId  String       @map("locker_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  package   Package      @relation(fields: [packageId], references: [id])
+  locker    Locker       @relation(fields: [lockerId], references: [id])
+
+  @@index([lockerId, code])
+  @@map("pickup_codes")
+}
