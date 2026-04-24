@@ -4,7 +4,6 @@ import type { LockerRepository } from '../../domain/lockers/LockerRepository';
 import { LockerSize } from '../../domain/lockers/LockerSize';
 import { LockerStatus } from '../../domain/lockers/LockerStatus';
 
-// Maps Prisma LockerSize enum order to determine eligible locker sizes
 const ELIGIBLE_SIZES: Record<LockerSize, LockerSize[]> = {
     [LockerSize.SMALL]: [LockerSize.SMALL, LockerSize.MEDIUM, LockerSize.LARGE],
     [LockerSize.MEDIUM]: [LockerSize.MEDIUM, LockerSize.LARGE],
@@ -12,20 +11,20 @@ const ELIGIBLE_SIZES: Record<LockerSize, LockerSize[]> = {
 };
 
 function toDomain(raw: {
-    id: string;
-    name: string;
-    size: string;
-    status: string;
-    createdAt: Date;
-    updatedAt: Date;
+    Id: string;
+    Name: string;
+    Size: string;
+    Status: string;
+    CreatedAt: Date;
+    UpdatedAt: Date;
 }): Locker {
     return new Locker(
-        raw.id,
-        raw.name,
-        raw.size as LockerSize,
-        raw.status as LockerStatus,
-        raw.createdAt,
-        raw.updatedAt,
+        raw.Id,
+        raw.Name,
+        raw.Size as LockerSize,
+        raw.Status as LockerStatus,
+        raw.CreatedAt,
+        raw.UpdatedAt,
     );
 }
 
@@ -33,13 +32,13 @@ export class LockerRepositoryPrisma implements LockerRepository {
     constructor(private readonly prisma: PrismaClient) {}
 
     async findById(id: string): Promise<Locker | null> {
-        const raw = await this.prisma.locker.findUnique({ where: { id } });
+        const raw = await this.prisma.locker.findUnique({ where: { Id: id } });
         return raw ? toDomain(raw) : null;
     }
 
     async findAll(): Promise<Locker[]> {
         const rows = await this.prisma.locker.findMany({
-            orderBy: [{ size: 'asc' }, { name: 'asc' }],
+            orderBy: [{ Size: 'asc' }, { Name: 'asc' }],
         });
         return rows.map(toDomain);
     }
@@ -48,10 +47,10 @@ export class LockerRepositoryPrisma implements LockerRepository {
         const eligibleSizes = ELIGIBLE_SIZES[packageSize];
         const rows = await this.prisma.locker.findMany({
             where: {
-                status: 'AVAILABLE',
-                size: { in: eligibleSizes },
+                Status: 'AVAILABLE',
+                Size: { in: eligibleSizes },
             },
-            orderBy: { name: 'asc' },
+            orderBy: { Name: 'asc' },
         });
         return rows.map(toDomain);
     }
@@ -59,12 +58,12 @@ export class LockerRepositoryPrisma implements LockerRepository {
     async save(locker: Locker): Promise<Locker> {
         const raw = await this.prisma.locker.create({
             data: {
-                id: locker.id,
-                name: locker.name,
-                size: locker.size,
-                status: locker.status,
-                createdAt: locker.createdAt,
-                updatedAt: locker.updatedAt,
+                Id: locker.Id,
+                Name: locker.Name,
+                Size: locker.Size,
+                Status: locker.Status,
+                CreatedAt: locker.CreatedAt,
+                UpdatedAt: locker.UpdatedAt,
             },
         });
         return toDomain(raw);
@@ -72,8 +71,8 @@ export class LockerRepositoryPrisma implements LockerRepository {
 
     async update(locker: Locker): Promise<Locker> {
         const raw = await this.prisma.locker.update({
-            where: { id: locker.id },
-            data: { status: locker.status, updatedAt: locker.updatedAt },
+            where: { Id: locker.Id },
+            data: { Status: locker.Status, UpdatedAt: locker.UpdatedAt },
         });
         return toDomain(raw);
     }

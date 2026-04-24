@@ -9,42 +9,42 @@ export class Package extends BaseEntity {
     private _retrievedAt: Date | null;
 
     constructor(
-        id: string,
-        public readonly trackingId: string,
-        public readonly size: PackageSize,
-        public readonly recipientId: string,
-        status: PackageStatus,
-        lockerId: string | null,
-        storedAt: Date | null,
-        retrievedAt: Date | null,
-        createdAt: Date,
-        updatedAt: Date,
+        Id: string,
+        public readonly TrackingId: string,
+        public readonly Size: PackageSize,
+        public readonly RecipientId: string,
+        Status: PackageStatus,
+        LockerId: string | null,
+        StoredAt: Date | null,
+        RetrievedAt: Date | null,
+        CreatedAt: Date,
+        UpdatedAt: Date,
     ) {
-        super(id, createdAt, updatedAt);
-        this._status = status;
-        this._lockerId = lockerId;
-        this._storedAt = storedAt;
-        this._retrievedAt = retrievedAt;
+        super(Id, CreatedAt, UpdatedAt);
+        this._status = Status;
+        this._lockerId = LockerId;
+        this._storedAt = StoredAt;
+        this._retrievedAt = RetrievedAt;
     }
 
-    get status(): PackageStatus {
+    get Status(): PackageStatus {
         return this._status;
     }
-    get lockerId(): string | null {
+    get LockerId(): string | null {
         return this._lockerId;
     }
-    get storedAt(): Date | null {
+    get StoredAt(): Date | null {
         return this._storedAt;
     }
-    get retrievedAt(): Date | null {
+    get RetrievedAt(): Date | null {
         return this._retrievedAt;
     }
 
-    get isStored(): boolean {
+    get IsStored(): boolean {
         return this._status === PackageStatus.STORED;
     }
 
-    get isRetrieved(): boolean {
+    get IsRetrieved(): boolean {
         return this._status === PackageStatus.RETRIEVED;
     }
 
@@ -52,13 +52,13 @@ export class Package extends BaseEntity {
         this._lockerId = lockerId;
         this._storedAt = new Date();
         this._status = PackageStatus.STORED;
-        this.updatedAt = new Date();
+        this.UpdatedAt = new Date();
     }
 
     markRetrieved(): void {
         this._retrievedAt = new Date();
         this._lockerId = null;
         this._status = PackageStatus.RETRIEVED;
-        this.updatedAt = new Date();
+        this.UpdatedAt = new Date();
     }
 }

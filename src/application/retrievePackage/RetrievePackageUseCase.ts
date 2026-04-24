@@ -30,13 +30,13 @@ export class RetrievePackageUseCase {
         );
         if (!pickupCode) throw new InvalidPickupError();
 
-        const pkg = await this.packageRepository.findById(pickupCode.packageId);
-        if (!pkg) throw new PackageNotFoundError(pickupCode.packageId);
-        if (pkg.isRetrieved) throw new PackageAlreadyRetrievedError();
+        const pkg = await this.packageRepository.findById(pickupCode.PackageId);
+        if (!pkg) throw new PackageNotFoundError(pickupCode.PackageId);
+        if (pkg.IsRetrieved) throw new PackageAlreadyRetrievedError();
 
         const retrievedAt = new Date();
         const { storageDays, totalCharge } = this.chargesService.calculate(
-            pkg.storedAt!,
+            pkg.StoredAt!,
             retrievedAt,
         );
 
@@ -50,9 +50,9 @@ export class RetrievePackageUseCase {
         await this.lockerRepository.update(locker);
 
         return {
-            packageId: pkg.id,
-            trackingId: pkg.trackingId,
-            recipientId: pkg.recipientId,
+            packageId: pkg.Id,
+            trackingId: pkg.TrackingId,
+            recipientId: pkg.RecipientId,
             retrievedAt,
             storageDays,
             totalCharge,

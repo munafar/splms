@@ -1,29 +1,35 @@
+import 'dotenv/config';
 import { PrismaClient, LockerSize, LockerStatus } from '../../../generated/prisma';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool } from 'pg';
 
-const prisma = new PrismaClient();
+const { POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, DATABASE_HOST, DATABASE_PORT } = process.env;
+
+const databaseUrl = `postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${DATABASE_HOST}:${DATABASE_PORT ?? '5432'}/${POSTGRES_DB}?schema=public`;
+
+const pool = new Pool({ connectionString: databaseUrl });
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
 
 async function main(): Promise<void> {
     console.warn('Seeding database...');
 
-    // Clear existing data
     await prisma.pickupCode.deleteMany();
     await prisma.package.deleteMany();
     await prisma.locker.deleteMany();
 
     const lockers = [
-        { name: 'S-01', size: LockerSize.SMALL, status: LockerStatus.AVAILABLE },
-        { name: 'S-02', size: LockerSize.SMALL, status: LockerStatus.AVAILABLE },
-        { name: 'S-03', size: LockerSize.SMALL, status: LockerStatus.AVAILABLE },
-        { name: 'M-01', size: LockerSize.MEDIUM, status: LockerStatus.AVAILABLE },
-        { name: 'M-02', size: LockerSize.MEDIUM, status: LockerStatus.AVAILABLE },
-        { name: 'M-03', size: LockerSize.MEDIUM, status: LockerStatus.AVAILABLE },
-        { name: 'L-01', size: LockerSize.LARGE, status: LockerStatus.AVAILABLE },
-        { name: 'L-02', size: LockerSize.LARGE, status: LockerStatus.AVAILABLE },
+        { Name: 'S-01', Size: LockerSize.SMALL, Status: LockerStatus.AVAILABLE },
+        { Name: 'S-02', Size: LockerSize.SMALL, Status: LockerStatus.AVAILABLE },
+        { Name: 'S-03', Size: LockerSize.SMALL, Status: LockerStatus.AVAILABLE },
+        { Name: 'M-01', Size: LockerSize.MEDIUM, Status: LockerStatus.AVAILABLE },
+        { Name: 'M-02', Size: LockerSize.MEDIUM, Status: LockerStatus.AVAILABLE },
+        { Name: 'M-03', Size: LockerSize.MEDIUM, Status: LockerStatus.AVAILABLE },
+        { Name: 'L-01', Size: LockerSize.LARGE, Status: LockerStatus.AVAILABLE },
+        { Name: 'L-02', Size: LockerSize.LARGE, Status: LockerStatus.AVAILABLE },
     ];
 
-    for (const locker of lockers) {
-        await prisma.locker.create({ data: locker });
-    }
+    await prisma.locker.createMany({ data: lockers });
 
     console.warn(`Seeded ${lockers.length} lockers.`);
 }
@@ -35,4 +41,5 @@ main()
     })
     .finally(async () => {
         await prisma.$disconnect();
+        await pool.end();
     });

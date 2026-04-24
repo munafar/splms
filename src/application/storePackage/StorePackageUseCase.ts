@@ -26,7 +26,7 @@ export class StorePackageUseCase {
 
     async execute(input: StorePackageInput): Promise<StorePackageOutput> {
         const existing = await this.packageRepository.findByTrackingId(input.trackingId);
-        if (existing && existing.isStored) {
+        if (existing && existing.IsStored) {
             throw new PackageAlreadyStoredError(input.trackingId);
         }
 
@@ -34,8 +34,8 @@ export class StorePackageUseCase {
         const availableLockers = await this.lockerRepository.findAvailable(packageSizeAsLockerSize);
 
         const bestLocker = availableLockers
-            .filter((l) => lockerFitsPackage(l.size, packageSizeAsLockerSize))
-            .sort((a, b) => getRank(a.size) - getRank(b.size))[0];
+            .filter((l) => lockerFitsPackage(l.Size, packageSizeAsLockerSize))
+            .sort((a, b) => getRank(a.Size) - getRank(b.Size))[0];
 
         if (!bestLocker) {
             throw new NoLockerAvailableError(input.size);
@@ -51,21 +51,21 @@ export class StorePackageUseCase {
             input.size,
             input.recipientId,
             PackageStatus.STORED,
-            bestLocker.id,
+            bestLocker.Id,
             now,
             null,
             now,
             now,
         );
-        pkg.assignToLocker(bestLocker.id);
+        pkg.assignToLocker(bestLocker.Id);
         const savedPackage = await this.packageRepository.save(pkg);
 
         const code = randomBytes(4).toString('hex').toUpperCase();
         const pickupCode = new PickupCode(
             uuidv4(),
             code,
-            savedPackage.id,
-            bestLocker.id,
+            savedPackage.Id,
+            bestLocker.Id,
             PickupStatus.ACTIVE,
             now,
             now,
@@ -73,12 +73,12 @@ export class StorePackageUseCase {
         const savedPickup = await this.pickupRepository.save(pickupCode);
 
         return {
-            packageId: savedPackage.id,
-            trackingId: savedPackage.trackingId,
-            lockerId: bestLocker.id,
-            lockerName: bestLocker.name,
-            pickupCode: savedPickup.code,
-            storedAt: savedPackage.storedAt!,
+            packageId: savedPackage.Id,
+            trackingId: savedPackage.TrackingId,
+            lockerId: bestLocker.Id,
+            lockerName: bestLocker.Name,
+            pickupCode: savedPickup.Code,
+            storedAt: savedPackage.StoredAt!,
         };
     }
 }

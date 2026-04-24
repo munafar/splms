@@ -35,49 +35,49 @@ enum PickupStatus {
 }
 
 model Locker {
-  id        String       @id @default(uuid())
-  name      String       @unique
-  size      LockerSize
-  status    LockerStatus @default(AVAILABLE)
-  createdAt DateTime     @default(now()) @map("created_at")
-  updatedAt DateTime     @updatedAt @map("updated_at")
+  Id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  Name      String       @unique
+  Size      LockerSize
+  Status    LockerStatus @default(AVAILABLE)
+  CreatedAt DateTime     @default(now()) 
+  UpdatedAt DateTime     @updatedAt 
 
-  packages  Package[]
-  pickups   PickupCode[]
+  Packages  Package[]
+  Pickups   PickupCode[]
 
-  @@map("lockers")
+  @@map("Lockers")
 }
 
 model Package {
-  id          String        @id @default(uuid())
-  trackingId  String        @unique @map("tracking_id")
-  size        PackageSize
-  recipientId String        @map("recipient_id")
-  status      PackageStatus @default(STORED)
-  lockerId    String?       @map("locker_id")
-  storedAt    DateTime?     @map("stored_at")
-  retrievedAt DateTime?     @map("retrieved_at")
-  createdAt   DateTime      @default(now()) @map("created_at")
-  updatedAt   DateTime      @updatedAt @map("updated_at")
+  Id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  TrackingId  String        @unique 
+  Size        PackageSize
+  RecipientId String        @map("recipient_id")
+  Status      PackageStatus @default(STORED)
+  LockerId    String?       @db.Uuid 
+  StoredAt    DateTime?     
+  RetrievedAt DateTime?     
+  CreatedAt   DateTime      @default(now()) 
+  UpdatedAt   DateTime      @updatedAt 
 
-  locker      Locker?       @relation(fields: [lockerId], references: [id])
-  pickups     PickupCode[]
+  Locker      Locker?       @relation(fields: [LockerId], references: [Id])
+  Pickups     PickupCode[]
 
-  @@map("packages")
+  @@map("Packages")
 }
 
 model PickupCode {
-  id        String       @id @default(uuid())
-  code      String       @unique
-  status    PickupStatus @default(ACTIVE)
-  packageId String       @map("package_id")
-  lockerId  String       @map("locker_id")
-  createdAt DateTime     @default(now()) @map("created_at")
-  updatedAt DateTime     @updatedAt @map("updated_at")
+  Id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  Code      String       @unique
+  Status    PickupStatus @default(ACTIVE)
+  PackageId String       @db.Uuid 
+  LockerId  String       @db.Uuid 
+  CreatedAt DateTime     @default(now()) 
+  UpdatedAt DateTime     @updatedAt 
 
-  package   Package      @relation(fields: [packageId], references: [id])
-  locker    Locker       @relation(fields: [lockerId], references: [id])
+  Package   Package      @relation(fields: [PackageId], references: [Id])
+  Locker    Locker       @relation(fields: [LockerId], references: [Id])
 
-  @@index([lockerId, code])
-  @@map("pickup_codes")
+  @@index([LockerId, Code])
+  @@map("PickupCodes")
 }

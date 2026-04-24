@@ -1,11 +1,11 @@
 export abstract class BaseEntity {
-  constructor(
-    public readonly id: string,
-    public readonly createdAt: Date,
-    public updatedAt: Date,
-  ) {}
+    constructor(
+        public readonly Id: string,
+        public readonly CreatedAt: Date,
+        public UpdatedAt: Date,
+    ) {}
 
-  equals(other: BaseEntity): boolean {
-    return this.id === other.id;
-  }
+    equals(other: BaseEntity): boolean {
+        return this.Id === other.Id;
+    }
 }

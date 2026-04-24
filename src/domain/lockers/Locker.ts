@@ -6,38 +6,38 @@ export class Locker extends BaseEntity {
     private _status: LockerStatus;
 
     constructor(
-        id: string,
-        public readonly name: string,
-        public readonly size: LockerSize,
-        status: LockerStatus,
-        createdAt: Date,
-        updatedAt: Date,
+        Id: string,
+        public readonly Name: string,
+        public readonly Size: LockerSize,
+        Status: LockerStatus,
+        CreatedAt: Date,
+        UpdatedAt: Date,
     ) {
-        super(id, createdAt, updatedAt);
-        this._status = status;
+        super(Id, CreatedAt, UpdatedAt);
+        this._status = Status;
     }
 
-    get status(): LockerStatus {
+    get Status(): LockerStatus {
         return this._status;
     }
 
-    get isAvailable(): boolean {
+    get IsAvailable(): boolean {
         return this._status === LockerStatus.AVAILABLE;
     }
 
     occupy(): void {
-        if (!this.isAvailable) {
-            throw new Error(`Locker "${this.name}" is already occupied`);
+        if (!this.IsAvailable) {
+            throw new Error(`Locker "${this.Name}" is already occupied`);
         }
         this._status = LockerStatus.OCCUPIED;
-        this.updatedAt = new Date();
+        this.UpdatedAt = new Date();
     }
 
     release(): void {
-        if (this.isAvailable) {
-            throw new Error(`Locker "${this.name}" is already available`);
+        if (this.IsAvailable) {
+            throw new Error(`Locker "${this.Name}" is already available`);
         }
         this._status = LockerStatus.AVAILABLE;
-        this.updatedAt = new Date();
+        this.UpdatedAt = new Date();
     }
 }

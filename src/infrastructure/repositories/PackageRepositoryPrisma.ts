@@ -5,28 +5,28 @@ import { PackageSize } from '../../domain/packages/PackageSize';
 import { PackageStatus } from '../../domain/packages/PackageStatus';
 
 function toDomain(raw: {
-    id: string;
-    trackingId: string;
-    size: string;
-    recipientId: string;
-    status: string;
-    lockerId: string | null;
-    storedAt: Date | null;
-    retrievedAt: Date | null;
-    createdAt: Date;
-    updatedAt: Date;
+    Id: string;
+    TrackingId: string;
+    Size: string;
+    RecipientId: string;
+    Status: string;
+    LockerId: string | null;
+    StoredAt: Date | null;
+    RetrievedAt: Date | null;
+    CreatedAt: Date;
+    UpdatedAt: Date;
 }): Package {
     return new Package(
-        raw.id,
-        raw.trackingId,
-        raw.size as PackageSize,
-        raw.recipientId,
-        raw.status as PackageStatus,
-        raw.lockerId,
-        raw.storedAt,
-        raw.retrievedAt,
-        raw.createdAt,
-        raw.updatedAt,
+        raw.Id,
+        raw.TrackingId,
+        raw.Size as PackageSize,
+        raw.RecipientId,
+        raw.Status as PackageStatus,
+        raw.LockerId,
+        raw.StoredAt,
+        raw.RetrievedAt,
+        raw.CreatedAt,
+        raw.UpdatedAt,
     );
 }
 
@@ -34,18 +34,18 @@ export class PackageRepositoryPrisma implements PackageRepository {
     constructor(private readonly prisma: PrismaClient) {}
 
     async findById(id: string): Promise<Package | null> {
-        const raw = await this.prisma.package.findUnique({ where: { id } });
+        const raw = await this.prisma.package.findUnique({ where: { Id: id } });
         return raw ? toDomain(raw) : null;
     }
 
     async findByTrackingId(trackingId: string): Promise<Package | null> {
-        const raw = await this.prisma.package.findUnique({ where: { trackingId } });
+        const raw = await this.prisma.package.findUnique({ where: { TrackingId: trackingId } });
         return raw ? toDomain(raw) : null;
     }
 
     async findActiveByLockerId(lockerId: string): Promise<Package | null> {
         const raw = await this.prisma.package.findFirst({
-            where: { lockerId, status: 'STORED' },
+            where: { LockerId: lockerId, Status: 'STORED' },
         });
         return raw ? toDomain(raw) : null;
     }
@@ -53,16 +53,16 @@ export class PackageRepositoryPrisma implements PackageRepository {
     async save(pkg: Package): Promise<Package> {
         const raw = await this.prisma.package.create({
             data: {
-                id: pkg.id,
-                trackingId: pkg.trackingId,
-                size: pkg.size,
-                recipientId: pkg.recipientId,
-                status: pkg.status,
-                lockerId: pkg.lockerId,
-                storedAt: pkg.storedAt,
-                retrievedAt: pkg.retrievedAt,
-                createdAt: pkg.createdAt,
-                updatedAt: pkg.updatedAt,
+                Id: pkg.Id,
+                TrackingId: pkg.TrackingId,
+                Size: pkg.Size,
+                RecipientId: pkg.RecipientId,
+                Status: pkg.Status,
+                LockerId: pkg.LockerId,
+                StoredAt: pkg.StoredAt,
+                RetrievedAt: pkg.RetrievedAt,
+                CreatedAt: pkg.CreatedAt,
+                UpdatedAt: pkg.UpdatedAt,
             },
         });
         return toDomain(raw);
@@ -70,13 +70,13 @@ export class PackageRepositoryPrisma implements PackageRepository {
 
     async update(pkg: Package): Promise<Package> {
         const raw = await this.prisma.package.update({
-            where: { id: pkg.id },
+            where: { Id: pkg.Id },
             data: {
-                status: pkg.status,
-                lockerId: pkg.lockerId,
-                storedAt: pkg.storedAt,
-                retrievedAt: pkg.retrievedAt,
-                updatedAt: pkg.updatedAt,
+                Status: pkg.Status,
+                LockerId: pkg.LockerId,
+                StoredAt: pkg.StoredAt,
+                RetrievedAt: pkg.RetrievedAt,
+                UpdatedAt: pkg.UpdatedAt,
             },
         });
         return toDomain(raw);

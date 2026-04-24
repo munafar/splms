@@ -4,22 +4,22 @@ import type { PickupRepository } from '../../domain/pickups/PickupRepository';
 import { PickupStatus } from '../../domain/pickups/PickupStatus';
 
 function toDomain(raw: {
-    id: string;
-    code: string;
-    packageId: string;
-    lockerId: string;
-    status: string;
-    createdAt: Date;
-    updatedAt: Date;
+    Id: string;
+    Code: string;
+    PackageId: string;
+    LockerId: string;
+    Status: string;
+    CreatedAt: Date;
+    UpdatedAt: Date;
 }): PickupCode {
     return new PickupCode(
-        raw.id,
-        raw.code,
-        raw.packageId,
-        raw.lockerId,
-        raw.status as PickupStatus,
-        raw.createdAt,
-        raw.updatedAt,
+        raw.Id,
+        raw.Code,
+        raw.PackageId,
+        raw.LockerId,
+        raw.Status as PickupStatus,
+        raw.CreatedAt,
+        raw.UpdatedAt,
     );
 }
 
@@ -27,13 +27,13 @@ export class PickupRepositoryPrisma implements PickupRepository {
     constructor(private readonly prisma: PrismaClient) {}
 
     async findByCode(code: string): Promise<PickupCode | null> {
-        const raw = await this.prisma.pickupCode.findUnique({ where: { code } });
+        const raw = await this.prisma.pickupCode.findUnique({ where: { Code: code } });
         return raw ? toDomain(raw) : null;
     }
 
     async findActiveByLockerAndCode(lockerId: string, code: string): Promise<PickupCode | null> {
         const raw = await this.prisma.pickupCode.findFirst({
-            where: { lockerId, code, status: 'ACTIVE' },
+            where: { LockerId: lockerId, Code: code, Status: 'ACTIVE' },
         });
         return raw ? toDomain(raw) : null;
     }
@@ -41,13 +41,13 @@ export class PickupRepositoryPrisma implements PickupRepository {
     async save(pickupCode: PickupCode): Promise<PickupCode> {
         const raw = await this.prisma.pickupCode.create({
             data: {
-                id: pickupCode.id,
-                code: pickupCode.code,
-                packageId: pickupCode.packageId,
-                lockerId: pickupCode.lockerId,
-                status: pickupCode.status,
-                createdAt: pickupCode.createdAt,
-                updatedAt: pickupCode.updatedAt,
+                Id: pickupCode.Id,
+                Code: pickupCode.Code,
+                PackageId: pickupCode.PackageId,
+                LockerId: pickupCode.LockerId,
+                Status: pickupCode.Status,
+                CreatedAt: pickupCode.CreatedAt,
+                UpdatedAt: pickupCode.UpdatedAt,
             },
         });
         return toDomain(raw);
@@ -55,8 +55,8 @@ export class PickupRepositoryPrisma implements PickupRepository {
 
     async update(pickupCode: PickupCode): Promise<PickupCode> {
         const raw = await this.prisma.pickupCode.update({
-            where: { id: pickupCode.id },
-            data: { status: pickupCode.status, updatedAt: pickupCode.updatedAt },
+            where: { Id: pickupCode.Id },
+            data: { Status: pickupCode.Status, UpdatedAt: pickupCode.UpdatedAt },
         });
         return toDomain(raw);
     }

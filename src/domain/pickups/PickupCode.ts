@@ -5,31 +5,31 @@ export class PickupCode extends BaseEntity {
     private _status: PickupStatus;
 
     constructor(
-        id: string,
-        public readonly code: string,
-        public readonly packageId: string,
-        public readonly lockerId: string,
-        status: PickupStatus,
-        createdAt: Date,
-        updatedAt: Date,
+        Id: string,
+        public readonly Code: string,
+        public readonly PackageId: string,
+        public readonly LockerId: string,
+        Status: PickupStatus,
+        CreatedAt: Date,
+        UpdatedAt: Date,
     ) {
-        super(id, createdAt, updatedAt);
-        this._status = status;
+        super(Id, CreatedAt, UpdatedAt);
+        this._status = Status;
     }
 
-    get status(): PickupStatus {
+    get Status(): PickupStatus {
         return this._status;
     }
 
-    get isActive(): boolean {
+    get IsActive(): boolean {
         return this._status === PickupStatus.ACTIVE;
     }
 
     markUsed(): void {
-        if (!this.isActive) {
+        if (!this.IsActive) {
             throw new Error('Pickup code has already been used');
         }
         this._status = PickupStatus.USED;
-        this.updatedAt = new Date();
+        this.UpdatedAt = new Date();
     }
 }
