@@ -1,8 +1,8 @@
 import { PrismaClient } from '../../generated/prisma';
-import { Package } from '../../domain/packages/Package';
-import type { PackageRepository } from '../../domain/packages/PackageRepository';
-import { PackageSize } from '../../domain/packages/PackageSize';
-import { PackageStatus } from '../../domain/packages/PackageStatus';
+import { Package } from '../../domain/entities/Package';
+import type { IPackageRepository } from '../../application/interfaces/IPackageRepository';
+import { PackageSize } from '../../domain/enums/PackageSize';
+import { PackageStatus } from '../../domain/enums/PackageStatus';
 
 function toDomain(raw: {
     Id: string;
@@ -30,7 +30,7 @@ function toDomain(raw: {
     );
 }
 
-export class PackageRepositoryPrisma implements PackageRepository {
+export class PackageRepositoryPrisma implements IPackageRepository {
     constructor(private readonly prisma: PrismaClient) {}
 
     async findById(id: string): Promise<Package | null> {

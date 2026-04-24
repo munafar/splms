@@ -7,6 +7,51 @@ datasource db {
   provider = "postgresql"
 }
 
+model Locker {
+  Id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  Name      String       @unique
+  Size      LockerSize
+  Status    LockerStatus @default(AVAILABLE)
+  CreatedAt DateTime     @default(now())
+  UpdatedAt DateTime     @updatedAt
+  Packages  Package[]
+  Pickups   PickupCode[]
+
+  @@map("Lockers")
+}
+
+model Package {
+  Id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  TrackingId  String        @unique
+  Size        PackageSize
+  RecipientId String        @map("recipient_id")
+  Status      PackageStatus @default(STORED)
+  LockerId    String?       @db.Uuid
+  StoredAt    DateTime?
+  RetrievedAt DateTime?
+  CreatedAt   DateTime      @default(now())
+  UpdatedAt   DateTime      @updatedAt
+  Locker      Locker?       @relation(fields: [LockerId], references: [Id])
+  Pickups     PickupCode[]
+
+  @@map("Packages")
+}
+
+model PickupCode {
+  Id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  Code      String       @unique
+  Status    PickupStatus @default(ACTIVE)
+  PackageId String       @db.Uuid
+  LockerId  String       @db.Uuid
+  CreatedAt DateTime     @default(now())
+  UpdatedAt DateTime     @updatedAt
+  Locker    Locker       @relation(fields: [LockerId], references: [Id])
+  Package   Package      @relation(fields: [PackageId], references: [Id])
+
+  @@index([LockerId, Code])
+  @@map("PickupCodes")
+}
+
 enum LockerSize {
   SMALL
   MEDIUM
@@ -32,52 +77,4 @@ enum PackageStatus {
 enum PickupStatus {
   ACTIVE
   USED
-}
-
-model Locker {
-  Id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  Name      String       @unique
-  Size      LockerSize
-  Status    LockerStatus @default(AVAILABLE)
-  CreatedAt DateTime     @default(now()) 
-  UpdatedAt DateTime     @updatedAt 
-
-  Packages  Package[]
-  Pickups   PickupCode[]
-
-  @@map("Lockers")
-}
-
-model Package {
-  Id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  TrackingId  String        @unique 
-  Size        PackageSize
-  RecipientId String        @map("recipient_id")
-  Status      PackageStatus @default(STORED)
-  LockerId    String?       @db.Uuid 
-  StoredAt    DateTime?     
-  RetrievedAt DateTime?     
-  CreatedAt   DateTime      @default(now()) 
-  UpdatedAt   DateTime      @updatedAt 
-
-  Locker      Locker?       @relation(fields: [LockerId], references: [Id])
-  Pickups     PickupCode[]
-
-  @@map("Packages")
-}
-
-model PickupCode {
-  Id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  Code      String       @unique
-  Status    PickupStatus @default(ACTIVE)
-  PackageId String       @db.Uuid 
-  LockerId  String       @db.Uuid 
-  CreatedAt DateTime     @default(now()) 
-  UpdatedAt DateTime     @updatedAt 
-
-  Package   Package      @relation(fields: [PackageId], references: [Id])
-  Locker    Locker       @relation(fields: [LockerId], references: [Id])
-
-  @@index([LockerId, Code])
-  @@map("PickupCodes")
 }

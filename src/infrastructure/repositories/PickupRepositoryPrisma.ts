@@ -1,7 +1,7 @@
 import { PrismaClient } from '../../generated/prisma';
-import { PickupCode } from '../../domain/pickups/PickupCode';
-import type { PickupRepository } from '../../domain/pickups/PickupRepository';
-import { PickupStatus } from '../../domain/pickups/PickupStatus';
+import { PickupCode } from '../../domain/entities/PickupCode';
+import type { IPickupRepository } from '../../application/interfaces/IPickupRepository';
+import { PickupStatus } from '../../domain/enums/PickupStatus';
 
 function toDomain(raw: {
     Id: string;
@@ -23,7 +23,7 @@ function toDomain(raw: {
     );
 }
 
-export class PickupRepositoryPrisma implements PickupRepository {
+export class PickupRepositoryPrisma implements IPickupRepository {
     constructor(private readonly prisma: PrismaClient) {}
 
     async findByCode(code: string): Promise<PickupCode | null> {

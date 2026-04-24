@@ -1,8 +1,8 @@
 import { PrismaClient } from '../../generated/prisma';
-import { Locker } from '../../domain/lockers/Locker';
-import type { LockerRepository } from '../../domain/lockers/LockerRepository';
-import { LockerSize } from '../../domain/lockers/LockerSize';
-import { LockerStatus } from '../../domain/lockers/LockerStatus';
+import { Locker } from '../../domain/entities/Locker';
+import type { ILockerRepository } from '../../application/interfaces/ILockerRepository';
+import { LockerSize } from '../../domain/enums/LockerSize';
+import { LockerStatus } from '../../domain/enums/LockerStatus';
 
 const ELIGIBLE_SIZES: Record<LockerSize, LockerSize[]> = {
     [LockerSize.SMALL]: [LockerSize.SMALL, LockerSize.MEDIUM, LockerSize.LARGE],
@@ -28,7 +28,7 @@ function toDomain(raw: {
     );
 }
 
-export class LockerRepositoryPrisma implements LockerRepository {
+export class LockerRepositoryPrisma implements ILockerRepository {
     constructor(private readonly prisma: PrismaClient) {}
 
     async findById(id: string): Promise<Locker | null> {
