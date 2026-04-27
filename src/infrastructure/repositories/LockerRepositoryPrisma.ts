@@ -7,7 +7,7 @@ import { LockerStatus } from '../../domain/enums/LockerStatus';
 const ELIGIBLE_SIZES: Record<LockerSize, LockerSize[]> = {
     [LockerSize.SMALL]: [LockerSize.SMALL, LockerSize.MEDIUM, LockerSize.LARGE],
     [LockerSize.MEDIUM]: [LockerSize.MEDIUM, LockerSize.LARGE],
-    [LockerSize.LARGE]: [LockerSize.LARGE],
+    [LockerSize.LARGE]: [LockerSize.LARGE]
 };
 
 function toDomain(raw: {
@@ -24,7 +24,7 @@ function toDomain(raw: {
         raw.Size as LockerSize,
         raw.Status as LockerStatus,
         raw.CreatedAt,
-        raw.UpdatedAt,
+        raw.UpdatedAt
     );
 }
 
@@ -38,7 +38,7 @@ export class LockerRepositoryPrisma implements ILockerRepository {
 
     async findAll(): Promise<Locker[]> {
         const rows = await this.prisma.locker.findMany({
-            orderBy: [{ Size: 'asc' }, { Name: 'asc' }],
+            orderBy: [{ Size: 'asc' }, { Name: 'asc' }]
         });
         return rows.map(toDomain);
     }
@@ -48,9 +48,9 @@ export class LockerRepositoryPrisma implements ILockerRepository {
         const rows = await this.prisma.locker.findMany({
             where: {
                 Status: 'AVAILABLE',
-                Size: { in: eligibleSizes },
+                Size: { in: eligibleSizes }
             },
-            orderBy: { Name: 'asc' },
+            orderBy: { Name: 'asc' }
         });
         return rows.map(toDomain);
     }
@@ -63,8 +63,8 @@ export class LockerRepositoryPrisma implements ILockerRepository {
                 Size: locker.Size,
                 Status: locker.Status,
                 CreatedAt: locker.CreatedAt,
-                UpdatedAt: locker.UpdatedAt,
-            },
+                UpdatedAt: locker.UpdatedAt
+            }
         });
         return toDomain(raw);
     }
@@ -72,8 +72,42 @@ export class LockerRepositoryPrisma implements ILockerRepository {
     async update(locker: Locker): Promise<Locker> {
         const raw = await this.prisma.locker.update({
             where: { Id: locker.Id },
-            data: { Status: locker.Status, UpdatedAt: locker.UpdatedAt },
+            data: { Status: locker.Status, UpdatedAt: locker.UpdatedAt }
         });
         return toDomain(raw);
+    }
+
+    async findAndOccupyLocker(packageSize: LockerSize): Promise<Locker | null> {
+        const eligibleSizes = ELIGIBLE_SIZES[packageSize];
+        const sizeList = eligibleSizes.map((s) => `'${s}'`).join(', ');
+
+        return await this.prisma.$transaction(async (tx) => {
+            const rows = await tx.$queryRawUnsafe<any[]>(`
+            SELECT * FROM "public"."Lockers"
+            WHERE "Status" = 'AVAILABLE'
+            AND "Size"::text IN (${sizeList})
+            ORDER BY
+                CASE "Size"::text
+                    WHEN 'SMALL'  THEN 1
+                    WHEN 'MEDIUM' THEN 2
+                    WHEN 'LARGE'  THEN 3
+                END
+            LIMIT 1
+            FOR UPDATE SKIP LOCKED
+        `);
+
+            if (rows.length === 0) return null;
+
+            const row = rows[0];
+            await tx.$executeRawUnsafe(`
+            UPDATE "public"."Lockers"
+            SET "Status" = 'OCCUPIED', "UpdatedAt" = NOW()
+            WHERE "Id" = '${row.Id}'
+        `);
+
+            row.Status = 'OCCUPIED';
+            row.UpdatedAt = new Date();
+            return toDomain(row);
+        });
     }
 }

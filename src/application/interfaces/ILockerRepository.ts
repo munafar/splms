@@ -7,4 +7,5 @@ export interface ILockerRepository {
     findAvailable(packageSize: LockerSize): Promise<Locker[]>;
     save(locker: Locker): Promise<Locker>;
     update(locker: Locker): Promise<Locker>;
+    findAndOccupyLocker(packageSize: LockerSize): Promise<Locker | null>;
 }

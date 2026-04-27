@@ -25,18 +25,10 @@ export class StorePackageUseCase {
         }
 
         const packageSizeAsLockerSize = input.size as unknown as LockerSize;
-        const availableLockers = await this.lockerRepository.findAvailable(packageSizeAsLockerSize);
-
-        const bestLocker = availableLockers
-            .filter((l) => lockerFitsPackage(l.Size, packageSizeAsLockerSize))
-            .sort((a, b) => getRank(a.Size) - getRank(b.Size))[0];
-
+        const bestLocker = await this.lockerRepository.findAndOccupyLocker(packageSizeAsLockerSize);
         if (!bestLocker) {
             throw new NoLockerAvailableError(input.size);
         }
-
-        bestLocker.occupy();
-        await this.lockerRepository.update(bestLocker);
 
         const now = new Date();
         const pkg = new Package(
