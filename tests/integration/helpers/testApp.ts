@@ -1,17 +1,22 @@
 import express from 'express';
-import { lockerRouter } from '../../src/interfaces/http/routes/LockerRouter';
-import { packageRouter } from '../../../src/api/routes/PackageRouter';
-import { pickupRouter } from '../../../src/api/routes/PickupRouter';
-import { errorHandler } from '../../../src/interfaces/http/middleware/errorHandler';
+import { createRouter } from '../../../src/api/routes';
+import { errorHandler } from '../../../src/api/middlewares/errorHandler';
+import type { LockerController } from '../../../src/api/controllers/LockerController';
+import type { PackageController } from '../../../src/api/controllers/PackageController';
+import type { PickupController } from '../../../src/api/controllers/PickupController';
 
-export function createTestApp(): express.Application {
+export function createTestApp(
+    lockerController: LockerController,
+    packageController: PackageController,
+    pickupController: PickupController
+): express.Application {
     const app = express();
+
     app.use(express.json());
 
-    app.use('/api/lockers', lockerRouter);
-    app.use('/api/packages', packageRouter);
-    app.use('/api/pickups', pickupRouter);
+    app.use('/api', createRouter(lockerController, packageController, pickupController));
 
     app.use(errorHandler);
+
     return app;
 }

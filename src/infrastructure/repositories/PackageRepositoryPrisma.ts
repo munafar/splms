@@ -26,7 +26,7 @@ function toDomain(raw: {
         raw.StoredAt,
         raw.RetrievedAt,
         raw.CreatedAt,
-        raw.UpdatedAt,
+        raw.UpdatedAt
     );
 }
 
@@ -45,7 +45,7 @@ export class PackageRepositoryPrisma implements IPackageRepository {
 
     async findActiveByLockerId(lockerId: string): Promise<Package | null> {
         const raw = await this.prisma.package.findFirst({
-            where: { LockerId: lockerId, Status: 'STORED' },
+            where: { LockerId: lockerId, Status: 'STORED' }
         });
         return raw ? toDomain(raw) : null;
     }
@@ -57,13 +57,13 @@ export class PackageRepositoryPrisma implements IPackageRepository {
                 TrackingId: pkg.TrackingId,
                 Size: pkg.Size,
                 RecipientId: pkg.RecipientId,
-                Status: pkg.Status,
+                Status: pkg.Status as any,
                 LockerId: pkg.LockerId,
                 StoredAt: pkg.StoredAt,
                 RetrievedAt: pkg.RetrievedAt,
                 CreatedAt: pkg.CreatedAt,
-                UpdatedAt: pkg.UpdatedAt,
-            },
+                UpdatedAt: pkg.UpdatedAt
+            }
         });
         return toDomain(raw);
     }
@@ -72,12 +72,12 @@ export class PackageRepositoryPrisma implements IPackageRepository {
         const raw = await this.prisma.package.update({
             where: { Id: pkg.Id },
             data: {
-                Status: pkg.Status,
+                Status: pkg.Status as any,
                 LockerId: pkg.LockerId,
                 StoredAt: pkg.StoredAt,
                 RetrievedAt: pkg.RetrievedAt,
-                UpdatedAt: pkg.UpdatedAt,
-            },
+                UpdatedAt: pkg.UpdatedAt
+            }
         });
         return toDomain(raw);
     }

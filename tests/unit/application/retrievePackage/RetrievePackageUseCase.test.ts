@@ -7,62 +7,63 @@ import { PickupStatus } from '../../../../src/domain/enums/PickupStatus';
 import {
     InvalidPickupError,
     LockerNotFoundError,
-    PackageAlreadyRetrievedError,
+    PackageAlreadyRetrievedError
 } from '../../../../src/application/errors/DomainError';
 import { buildLocker, buildPackage, buildPickupCode } from '../../helpers/builders';
-import type { LockerRepository } from '../../../../src/application/interfaces/ILockerRepository';
-import type { PackageRepository } from '../../../../src/application/interfaces/IPackageRepository';
-import type { PickupRepository } from '../../../../src/application/interfaces/IPickupRepository';
-import { vi } from 'vitest';
+import type { ILockerRepository } from '../../../../src/application/interfaces/ILockerRepository';
+import type { IPackageRepository } from '../../../../src/application/interfaces/IPackageRepository';
+import type { IPickupRepository } from '../../../../src/application/interfaces/IPickupRepository';
+import { vi, describe, it, expect } from 'vitest';
 
 const chargesService = new CalculateChargesService(
-    new TieredPricingPolicy({ baseRatePerDay: 1, tier1Days: 5, tier2Days: 10 }),
+    new TieredPricingPolicy({ baseRatePerDay: 1, tier1Days: 5, tier2Days: 10 })
 );
 
 function makeRepos(
     overrides: {
-        lockers?: Partial<LockerRepository>;
-        packages?: Partial<PackageRepository>;
-        pickups?: Partial<PickupRepository>;
-    } = {},
+        lockers?: Partial<ILockerRepository>;
+        packages?: Partial<IPackageRepository>;
+        pickups?: Partial<IPickupRepository>;
+    } = {}
 ) {
     const storedPkg = buildPackage({
         status: PackageStatus.STORED,
         lockerId: 'locker-1',
-        storedAt: new Date(),
+        storedAt: new Date()
     });
     const pickup = buildPickupCode({
         code: 'ABCD1234',
         lockerId: 'locker-1',
         packageId: storedPkg.Id,
-        status: PickupStatus.ACTIVE,
+        status: PickupStatus.ACTIVE
     });
     const locker = buildLocker({ id: 'locker-1', status: LockerStatus.OCCUPIED });
 
-    const lockerRepo: LockerRepository = {
+    const lockerRepo: ILockerRepository = {
         findById: vi.fn().mockResolvedValue(locker),
         findAll: vi.fn(),
         findAvailable: vi.fn(),
         save: vi.fn(),
         update: vi.fn().mockImplementation((l) => Promise.resolve(l)),
-        ...overrides.lockers,
+        findAndOccupyLocker: vi.fn(),
+        ...overrides.lockers
     };
 
-    const packageRepo: PackageRepository = {
+    const packageRepo: IPackageRepository = {
         findById: vi.fn().mockResolvedValue(storedPkg),
         findByTrackingId: vi.fn(),
         findActiveByLockerId: vi.fn(),
         save: vi.fn(),
         update: vi.fn().mockImplementation((p) => Promise.resolve(p)),
-        ...overrides.packages,
+        ...overrides.packages
     };
 
-    const pickupRepo: PickupRepository = {
+    const pickupRepo: IPickupRepository = {
         findByCode: vi.fn(),
         findActiveByLockerAndCode: vi.fn().mockResolvedValue(pickup),
         save: vi.fn(),
         update: vi.fn().mockImplementation((c) => Promise.resolve(c)),
-        ...overrides.pickups,
+        ...overrides.pickups
     };
 
     return { lockerRepo, packageRepo, pickupRepo };
@@ -75,7 +76,7 @@ describe('RetrievePackageUseCase', () => {
             lockerRepo,
             packageRepo,
             pickupRepo,
-            chargesService,
+            chargesService
         );
 
         const result = await useCase.execute({ lockerId: 'locker-1', pickupCode: 'ABCD1234' });
@@ -90,50 +91,50 @@ describe('RetrievePackageUseCase', () => {
 
     it('should throw LockerNotFoundError for invalid locker', async () => {
         const { lockerRepo, packageRepo, pickupRepo } = makeRepos({
-            lockers: { findById: vi.fn().mockResolvedValue(null) },
+            lockers: { findById: vi.fn().mockResolvedValue(null) }
         });
         const useCase = new RetrievePackageUseCase(
             lockerRepo,
             packageRepo,
             pickupRepo,
-            chargesService,
+            chargesService
         );
 
         await expect(
-            useCase.execute({ lockerId: 'bad-id', pickupCode: 'ABCD1234' }),
+            useCase.execute({ lockerId: 'bad-id', pickupCode: 'ABCD1234' })
         ).rejects.toThrow(LockerNotFoundError);
     });
 
     it('should throw InvalidPickupError for wrong pickup code', async () => {
         const { lockerRepo, packageRepo, pickupRepo } = makeRepos({
-            pickups: { findActiveByLockerAndCode: vi.fn().mockResolvedValue(null) },
+            pickups: { findActiveByLockerAndCode: vi.fn().mockResolvedValue(null) }
         });
         const useCase = new RetrievePackageUseCase(
             lockerRepo,
             packageRepo,
             pickupRepo,
-            chargesService,
+            chargesService
         );
 
         await expect(
-            useCase.execute({ lockerId: 'locker-1', pickupCode: 'WRONG' }),
+            useCase.execute({ lockerId: 'locker-1', pickupCode: 'WRONG' })
         ).rejects.toThrow(InvalidPickupError);
     });
 
     it('should throw PackageAlreadyRetrievedError if package already retrieved', async () => {
         const retrievedPkg = buildPackage({ status: PackageStatus.RETRIEVED });
         const { lockerRepo, packageRepo, pickupRepo } = makeRepos({
-            packages: { findById: vi.fn().mockResolvedValue(retrievedPkg) },
+            packages: { findById: vi.fn().mockResolvedValue(retrievedPkg) }
         });
         const useCase = new RetrievePackageUseCase(
             lockerRepo,
             packageRepo,
             pickupRepo,
-            chargesService,
+            chargesService
         );
 
         await expect(
-            useCase.execute({ lockerId: 'locker-1', pickupCode: 'ABCD1234' }),
+            useCase.execute({ lockerId: 'locker-1', pickupCode: 'ABCD1234' })
         ).rejects.toThrow(PackageAlreadyRetrievedError);
     });
 });

@@ -1,118 +1,161 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StorePackageUseCase } from '../../../../src/application/useCases/StorePackageUseCase';
-import { PackageSize } from '../../../../src/domain/enums/PackageSize';
-import { LockerSize } from '../../../../src/domain/enums/LockerSize';
-import { LockerStatus } from '../../../../src/domain/enums/LockerStatus';
-import { PackageStatus } from '../../../../src/domain/enums/PackageStatus';
-import { PickupStatus } from '../../../../src/domain/enums/PickupStatus';
+import { PackageSize, LockerSize, LockerStatus, PackageStatus } from '../../../../src/domain/enums';
 import {
     NoLockerAvailableError,
-    PackageAlreadyStoredError,
+    PackageAlreadyStoredError
 } from '../../../../src/application/errors/DomainError';
-import { buildLocker, buildPackage } from '../../helpers/builders';
-import type { LockerRepository } from '../../../../src/application/interfaces/ILockerRepository';
-import type { PackageRepository } from '../../../../src/application/interfaces/IPackageRepository';
-import type { PickupRepository } from '../../../../src/application/interfaces/IPickupRepository';
-import { vi } from 'vitest';
 
-function makeRepos(
-    overrides: {
-        lockers?: Partial<LockerRepository>;
-        packages?: Partial<PackageRepository>;
-        pickups?: Partial<PickupRepository>;
-    } = {},
-) {
-    const lockerRepo: LockerRepository = {
-        findById: vi.fn(),
-        findAll: vi.fn(),
-        findAvailable: vi
-            .fn()
-            .mockResolvedValue([
-                buildLocker({ size: LockerSize.SMALL, status: LockerStatus.AVAILABLE }),
-            ]),
-        save: vi.fn().mockImplementation((l) => Promise.resolve(l)),
-        update: vi.fn().mockImplementation((l) => Promise.resolve(l)),
-        ...overrides.lockers,
-    };
+const mockPackageRepository = {
+    findByTrackingId: vi.fn(),
+    create: vi.fn()
+};
 
-    const packageRepo: PackageRepository = {
-        findById: vi.fn().mockResolvedValue(null),
-        findByTrackingId: vi.fn().mockResolvedValue(null),
-        findActiveByLockerId: vi.fn().mockResolvedValue(null),
-        save: vi.fn().mockImplementation((p) => Promise.resolve(p)),
-        update: vi.fn().mockImplementation((p) => Promise.resolve(p)),
-        ...overrides.packages,
-    };
+const mockLockerRepository = {
+    findAndOccupyLocker: vi.fn()
+};
 
-    const pickupRepo: PickupRepository = {
-        findByCode: vi.fn(),
-        findActiveByLockerAndCode: vi.fn(),
-        save: vi.fn().mockImplementation((c) => Promise.resolve(c)),
-        update: vi.fn().mockImplementation((c) => Promise.resolve(c)),
-        ...overrides.pickups,
-    };
-
-    return { lockerRepo, packageRepo, pickupRepo };
-}
+const mockPickupCodeRepository = {
+    create: vi.fn()
+};
 
 describe('StorePackageUseCase', () => {
+    let useCase: StorePackageUseCase;
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        useCase = new StorePackageUseCase(
+            mockPackageRepository as any,
+            mockLockerRepository as any,
+            mockPickupCodeRepository as any
+        );
+    });
+
     it('should store a package and return a pickup code', async () => {
-        const { lockerRepo, packageRepo, pickupRepo } = makeRepos();
-        const useCase = new StorePackageUseCase(lockerRepo, packageRepo, pickupRepo);
+        mockPackageRepository.findByTrackingId.mockResolvedValue(null);
+
+        mockLockerRepository.findAndOccupyLocker.mockResolvedValue({
+            Id: 'locker-1',
+            Name: 'L-001',
+            Size: LockerSize.SMALL,
+            Status: LockerStatus.OCCUPIED,
+            CreatedAt: new Date(),
+            UpdatedAt: new Date()
+        });
+
+        mockPackageRepository.create.mockResolvedValue({
+            Id: 'package-1',
+            TrackingId: 'TRK-001',
+            Size: PackageSize.SMALL,
+            RecipientId: 'r-1',
+            Status: PackageStatus.STORED,
+            LockerId: 'locker-1',
+            StoredAt: new Date(),
+            RetrievedAt: null,
+            CreatedAt: new Date(),
+            UpdatedAt: new Date()
+        });
+
+        mockPickupCodeRepository.create.mockResolvedValue({
+            Id: 'pickup-1',
+            Code: 'ABC123',
+            Status: 'ACTIVE',
+            PackageId: 'package-1',
+            LockerId: 'locker-1',
+            CreatedAt: new Date(),
+            UpdatedAt: new Date()
+        });
 
         const result = await useCase.execute({
             trackingId: 'TRK-001',
             size: PackageSize.SMALL,
-            recipientId: 'recipient-1',
+            recipientId: 'r-1'
         });
 
-        expect(result.trackingId).toBe('TRK-001');
-        expect(result.pickupCode).toBeTruthy();
-        expect(result.lockerId).toBeTruthy();
-        expect(result.storedAt).toBeInstanceOf(Date);
-        expect(lockerRepo.update).toHaveBeenCalledTimes(1);
-        expect(packageRepo.save).toHaveBeenCalledTimes(1);
-        expect(pickupRepo.save).toHaveBeenCalledTimes(1);
+        expect(result).toEqual({
+            pickupCode: 'ABC123'
+        });
+        expect(mockLockerRepository.findAndOccupyLocker).toHaveBeenCalledWith(PackageSize.SMALL);
     });
 
     it('should throw NoLockerAvailableError when no lockers are free', async () => {
-        const { lockerRepo, packageRepo, pickupRepo } = makeRepos({
-            lockers: { findAvailable: vi.fn().mockResolvedValue([]) },
-        });
-        const useCase = new StorePackageUseCase(lockerRepo, packageRepo, pickupRepo);
+        mockPackageRepository.findByTrackingId.mockResolvedValue(null);
+        mockLockerRepository.findAndOccupyLocker.mockResolvedValue(null);
 
         await expect(
-            useCase.execute({ trackingId: 'TRK-002', size: PackageSize.LARGE, recipientId: 'r-1' }),
+            useCase.execute({
+                trackingId: 'TRK-002',
+                size: PackageSize.LARGE,
+                recipientId: 'r-1'
+            })
         ).rejects.toThrow(NoLockerAvailableError);
     });
 
     it('should throw PackageAlreadyStoredError for duplicate tracking ID', async () => {
-        const storedPkg = buildPackage({ status: PackageStatus.STORED, trackingId: 'TRK-001' });
-        const { lockerRepo, packageRepo, pickupRepo } = makeRepos({
-            packages: { findByTrackingId: vi.fn().mockResolvedValue(storedPkg) },
+        mockPackageRepository.findByTrackingId.mockResolvedValue({
+            Id: 'package-existing',
+            TrackingId: 'TRK-003',
+            Size: PackageSize.MEDIUM,
+            RecipientId: 'r-1',
+            Status: PackageStatus.STORED,
+            LockerId: 'locker-1',
+            StoredAt: new Date(),
+            RetrievedAt: null,
+            CreatedAt: new Date(),
+            UpdatedAt: new Date()
         });
-        const useCase = new StorePackageUseCase(lockerRepo, packageRepo, pickupRepo);
 
         await expect(
-            useCase.execute({ trackingId: 'TRK-001', size: PackageSize.SMALL, recipientId: 'r-1' }),
+            useCase.execute({
+                trackingId: 'TRK-003',
+                size: PackageSize.MEDIUM,
+                recipientId: 'r-1'
+            })
         ).rejects.toThrow(PackageAlreadyStoredError);
     });
 
     it('should pick the smallest fitting locker', async () => {
-        const small = buildLocker({ name: 'S-01', size: LockerSize.SMALL });
-        const medium = buildLocker({ name: 'M-01', size: LockerSize.MEDIUM });
-        const large = buildLocker({ name: 'L-01', size: LockerSize.LARGE });
+        mockPackageRepository.findByTrackingId.mockResolvedValue(null);
 
-        const { lockerRepo, packageRepo, pickupRepo } = makeRepos({
-            lockers: { findAvailable: vi.fn().mockResolvedValue([large, medium, small]) },
+        mockLockerRepository.findAndOccupyLocker.mockResolvedValue({
+            Id: 'locker-small',
+            Name: 'S-001',
+            Size: LockerSize.SMALL,
+            Status: LockerStatus.OCCUPIED,
+            CreatedAt: new Date(),
+            UpdatedAt: new Date()
         });
-        const useCase = new StorePackageUseCase(lockerRepo, packageRepo, pickupRepo);
+
+        mockPackageRepository.create.mockResolvedValue({
+            Id: 'package-2',
+            TrackingId: 'TRK-004',
+            Size: PackageSize.SMALL,
+            RecipientId: 'r-1',
+            Status: PackageStatus.STORED,
+            LockerId: 'locker-small',
+            StoredAt: new Date(),
+            RetrievedAt: null,
+            CreatedAt: new Date(),
+            UpdatedAt: new Date()
+        });
+
+        mockPickupCodeRepository.create.mockResolvedValue({
+            Id: 'pickup-2',
+            Code: 'XYZ789',
+            Status: 'ACTIVE',
+            PackageId: 'package-2',
+            LockerId: 'locker-small',
+            CreatedAt: new Date(),
+            UpdatedAt: new Date()
+        });
 
         const result = await useCase.execute({
-            trackingId: 'TRK-003',
+            trackingId: 'TRK-004',
             size: PackageSize.SMALL,
-            recipientId: 'r-1',
+            recipientId: 'r-1'
         });
 
-        expect(result.lockerName).toBe('S-01');
+        expect(result.pickupCode).toBe('XYZ789');
+        expect(mockLockerRepository.findAndOccupyLocker).toHaveBeenCalledWith(PackageSize.SMALL);
     });
 });

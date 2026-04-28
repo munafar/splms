@@ -3,9 +3,9 @@
         "target": "ES2022",
         "module": "commonjs",
         "lib": ["ES2022"],
-        "types": ["node", "vitest/globals"],
+        "types": ["node"],
         "outDir": "./dist",
-        "rootDir": ".",
+        "rootDir": "./src",
         "strict": true,
         "esModuleInterop": true,
         "skipLibCheck": true,
@@ -21,6 +21,6 @@
             "@interfaces/*": ["./src/interfaces/*"]
         }
     },
-    "include": ["src/**/*", "tests/**/*", "prisma.config.ts"],
-    "exclude": ["node_modules", "dist", "src/generated"]
+    "include": ["src/**/*"],
+    "exclude": ["node_modules", "dist", "tests", "src/generated", "prisma.config.ts"]
 }
